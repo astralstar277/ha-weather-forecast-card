@@ -114,7 +114,7 @@ export class WfcForecastHeaderItems extends LitElement {
       };
     }
 
-    // Compact, single-line weekday and date, e.g. "Sa, 05.12."
+    // Two lines avoid collisions in narrow daily slots: "Sa" / "05.12."
     if (this.forecastType === "daily") {
       const date = new Date(this.forecast.datetime);
       const timeZone = this.hass.config?.time_zone || "Europe/Athens";
@@ -130,7 +130,10 @@ export class WfcForecastHeaderItems extends LitElement {
         month: "2-digit",
         timeZone,
       }).format(date);
-      return { label: `${weekday}, ${day}.${month}.` };
+      return {
+        label: weekday,
+        secondaryLabel: `${day}.${month}.`,
+      };
     }
 
     const startDate = new Date(this.forecast.datetime);
