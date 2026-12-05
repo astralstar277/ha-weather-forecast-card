@@ -16,7 +16,6 @@ import { ForecastAttribute, ForecastType } from "../data/weather";
 import {
   endOfHour,
   formatDay,
-  formatDayOfMonth,
   formatHourParts,
   formatTimeParts,
   getSuntimesInfo,
@@ -98,13 +97,11 @@ export class WfcForecastHeaderItems extends LitElement {
     className?: string;
     icon?: string;
   } {
-    // Use two-row layout only for 12-hour (AM/PM) clock format or twice_daily forecasts
     const isAmPm = useAmPm(this.hass);
     const isTwiceDaily =
       this.forecastType === "twice_daily" &&
       this.forecast.is_daytime !== undefined;
 
-    // For twice_daily forecasts, show weekday + Day/Night indicator
     if (isTwiceDaily) {
       const dayNightLabel =
         this.forecast.is_daytime !== false
@@ -117,18 +114,26 @@ export class WfcForecastHeaderItems extends LitElement {
       };
     }
 
-    // Daily forecasts always show the date beneath the weekday,
-    // regardless of whether the user's clock uses 12- or 24-hour format.
+    // Compact, single-line weekday and date, e.g. "Sa, 05.12."
     if (this.forecastType === "daily") {
-      return {
-        label: formatDay(this.hass, this.forecast.datetime),
-        secondaryLabel: formatDayOfMonth(this.hass, this.forecast.datetime),
-      };
+      const date = new Date(this.forecast.datetime);
+      const timeZone = this.hass.config?.time_zone || "Europe/Athens";
+      const weekday = new Intl.DateTimeFormat("de-DE", {
+        weekday: "short",
+        timeZone,
+      }).format(date).replace(/\.$/, "");
+      const day = new Intl.DateTimeFormat("de-DE", {
+        day: "2-digit",
+        timeZone,
+      }).format(date);
+      const month = new Intl.DateTimeFormat("de-DE", {
+        month: "2-digit",
+        timeZone,
+      }).format(date);
+      return { label: `${weekday}, ${day}.${month}.` };
     }
 
-    // Hourly view
     const startDate = new Date(this.forecast.datetime);
-
     const endDate = this.forecast.groupEndtime
       ? new Date(this.forecast.groupEndtime)
       : endOfHour(startDate);
@@ -161,11 +166,8 @@ export class WfcForecastHeaderItems extends LitElement {
       }
     }
 
-    // Sunrise/sunset times (with minutes)
     if (className) {
       const timeParts = formatTimeParts(this.hass, displayDate);
-      // For twice_daily entity, time goes in second row for layout consistency
-      // and use sun icons instead of empty label
       if (this.isTwiceDailyEntity && !isAmPm) {
         const timeWithSuffix = timeParts.suffix
           ? `${timeParts.time} ${timeParts.suffix}`
@@ -189,10 +191,8 @@ export class WfcForecastHeaderItems extends LitElement {
       };
     }
 
-    // Regular hourly forecast
     const hourParts = formatHourParts(this.hass, displayDate);
 
-    // For twice_daily entity, use two-row for layout consistency
     if (this.isTwiceDailyEntity && !isAmPm) {
       return {
         label: "",
@@ -200,7 +200,6 @@ export class WfcForecastHeaderItems extends LitElement {
       };
     }
 
-    // Standard hourly: two-row for AM/PM, single-row for 24-hour
     return {
       label: hourParts.hour,
       secondaryLabel: isAmPm ? hourParts.suffix : undefined,
