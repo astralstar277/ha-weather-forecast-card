@@ -23,6 +23,12 @@ export const styles = css`
     flex: 0 0 auto;
   }
 
+  /* Keep the locally measured current temperature prominent.
+     Do not display the secondary forecast high/low in the header. */
+  .wfc-current-secondary-info {
+    display: none;
+  }
+
   /* Fit seven compact daily slots when the card is wide enough.
      Narrow cards remain horizontally scrollable. */
   .wfc-container {
