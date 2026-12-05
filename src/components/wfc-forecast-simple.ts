@@ -22,6 +22,24 @@ import "./wfc-forecast-header-items";
 import "./wfc-forecast-details";
 import "./wfc-forecast-info";
 
+const germanConditions: Record<string, string> = {
+  "clear-night": "Klar",
+  cloudy: "Bewölkt",
+  exceptional: "Außergewöhnlich",
+  fog: "Neblig",
+  hail: "Hagel",
+  lightning: "Gewitter",
+  "lightning-rainy": "Gewitter mit Regen",
+  partlycloudy: "Teilweise bewölkt",
+  pouring: "Starkregen",
+  rainy: "Regnerisch",
+  snowy: "Schnee",
+  "snowy-rainy": "Schneeregen",
+  sunny: "Sonnig",
+  windy: "Windig",
+  "windy-variant": "Windig und bewölkt",
+};
+
 @customElement("wfc-forecast-simple")
 export class WfcForecastSimple extends LitElement {
   @property({ attribute: false }) hass!: ExtendedHomeAssistant;
@@ -40,6 +58,18 @@ export class WfcForecastSimple extends LitElement {
 
   protected createRenderRoot() {
     return this;
+  }
+
+  private conditionLabel(condition?: string): string {
+    if (!condition) return "";
+    const localized = this.hass.localize(
+      `component.weather.entity_component._.state.${condition}`
+    );
+    if (localized) return localized;
+    if (this.hass.language?.toLowerCase().startsWith("de")) {
+      return germanConditions[condition] || condition;
+    }
+    return condition.replace(/-/g, " ");
   }
 
   render(): TemplateResult | typeof nothing {
@@ -81,6 +111,9 @@ export class WfcForecastSimple extends LitElement {
             .isTwiceDailyEntity=${this.isTwiceDailyEntity}
             .config=${this.config}
           ></wfc-forecast-header-items>
+          ${this.forecastType === "daily" && forecast.condition
+            ? html`<div class="wfc-forecast-condition-label" style="font-size: 0.75rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; padding: 2px 3px;">${this.conditionLabel(forecast.condition)}</div>`
+            : nothing}
           <wfc-forecast-details
             .hass=${this.hass}
             .forecast=${forecast}
@@ -124,7 +157,6 @@ export class WfcForecastSimple extends LitElement {
   private _onPointerDown = (event: PointerEvent): void => {
     const target = event.target as HTMLElement | null;
     const slot = target?.closest(".wfc-forecast-slot") as HTMLElement | null;
-
     this._selectedForecastIndex = slot?.dataset.index
       ? Number(slot.dataset.index)
       : null;
