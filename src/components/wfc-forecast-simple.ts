@@ -119,6 +119,7 @@ export class WfcForecastSimple extends LitElement {
             .forecast=${forecast}
             .maxPrecipitation=${maxPrecipitation}
             .config=${this.config}
+            .hidePrecipitation=${this.forecastType === "daily"}
           ></wfc-forecast-details>
           <wfc-forecast-info
             .hass=${this.hass}
