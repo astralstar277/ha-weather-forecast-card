@@ -117,16 +117,12 @@ export class WfcForecastHeaderItems extends LitElement {
       };
     }
 
-    // For daily forecasts
+    // Daily forecasts always show the date beneath the weekday,
+    // regardless of whether the user's clock uses 12- or 24-hour format.
     if (this.forecastType === "daily") {
-      if (isAmPm) {
-        return {
-          label: formatDay(this.hass, this.forecast.datetime),
-          secondaryLabel: formatDayOfMonth(this.hass, this.forecast.datetime),
-        };
-      }
       return {
         label: formatDay(this.hass, this.forecast.datetime),
+        secondaryLabel: formatDayOfMonth(this.hass, this.forecast.datetime),
       };
     }
 
@@ -196,8 +192,7 @@ export class WfcForecastHeaderItems extends LitElement {
     // Regular hourly forecast
     const hourParts = formatHourParts(this.hass, displayDate);
 
-    // For twice_daily entity, use two-row layout for consistency with daily view
-    // Day indicators are rendered separately by the parent component
+    // For twice_daily entity, use two-row for layout consistency
     if (this.isTwiceDailyEntity && !isAmPm) {
       return {
         label: "",
