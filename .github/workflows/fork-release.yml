@@ -1,0 +1,56 @@
+name: Build and release fork for HACS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Unique release tag (for example v1.2.0-astralstar.1)'
+        required: true
+        default: 'v1.2.0-astralstar.1'
+
+permissions:
+  contents: read
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build card
+        run: pnpm run build
+
+      - name: Check release asset
+        run: test -s dist/weather-forecast-card.js
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists. Choose a new tag." >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" dist/weather-forecast-card.js \
+            --target "$GITHUB_SHA" \
+            --title "Weather Forecast Card $RELEASE_TAG" \
+            --notes "Fork build with German daily forecast descriptions. Install the attached weather-forecast-card.js via HACS." 
