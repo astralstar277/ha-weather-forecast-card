@@ -10,6 +10,7 @@ export class WfcForecastDetails extends LitElement {
   @property({ attribute: false }) forecast!: ForecastAttribute;
   @property({ attribute: false }) config!: WeatherForecastCardConfig;
   @property({ attribute: false }) maxPrecipitation?: number;
+  @property({ attribute: false }) hidePrecipitation = false;
 
   protected createRenderRoot() {
     return this;
@@ -35,32 +36,26 @@ export class WfcForecastDetails extends LitElement {
             >`
           : nothing}
       </div>
-      <div
-        class=${classMap({
-          "wfc-forecast-precip-amount-container": true,
-          "wfc-not-available": !precipitationAvailable,
-        })}
-      >
-        <div
-          class="wfc-forecast-precip-amount-bar"
-          style="--forecast-precipitation-bar-height-pct: ${barHeightPct}%;"
-        ></div>
-        <span class="wfc-forecast-precip-amount">
-          ${precipitation.toFixed(1)}
-        </span>
-      </div>
+      ${this.hidePrecipitation
+        ? nothing
+        : html`<div
+            class=${classMap({
+              "wfc-forecast-precip-amount-container": true,
+              "wfc-not-available": !precipitationAvailable,
+            })}
+          >
+            <div
+              class="wfc-forecast-precip-amount-bar"
+              style="--forecast-precipitation-bar-height-pct: ${barHeightPct}%;"
+            ></div>
+            <span class="wfc-forecast-precip-amount">
+              ${precipitation.toFixed(1)}
+            </span>
+          </div>`}
     `;
   }
 
-  /**
-   * Computes the height of the precipitation bar based on the precipitation amount.
-   *
-   * Larger amounts result in taller bars, capped at the maximum height defined. Minimal
-   * precipitation values result in very small or zero-height bars.
-   *
-   * @param precipitation The precipitation amount.
-   * @returns The height of the precipitation bar in percent.
-   */
+  /** Computes the precipitation bar height as a percentage. */
   private computePrecipitationBarHeight(precipitation: number): number {
     if (precipitation < 0.1) {
       return 0;
@@ -69,8 +64,6 @@ export class WfcForecastDetails extends LitElement {
     }
 
     const maxPrecip = this.maxPrecipitation || 10;
-
-    // Calculate bar height as a percentage (0-100), rounded to integer
     const percent = (precipitation / maxPrecip) * 100;
     return Math.round(Math.min(percent, 100));
   }
